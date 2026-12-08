@@ -9,7 +9,7 @@
 
 > Maintained fork of [ruifm's gitlinker](https://github.com/ruifm/gitlinker.nvim), refactored with bug fix, ssh host alias, blame and other improvements. Inspired by [tpope/vim-fugitive](https://github.com/tpope/vim-fugitive)'s `:GBrowse`.
 
-Generate sharable git permalinks, with line ranges, straight from Neovim. Put the cursor on a line (or select a range), run `:GitLink`, and the url of that exact blob on the git host website lands in your clipboard:
+Generate sharable git permalinks with line ranges: put the cursor on a line (or select a range), run `:GitLink`, and the url of that exact blob lands in your clipboard:
 
 Here is an example of git permlink: https://github.com/neovim/neovim/blob/2e156a3b7d7e25e56b03683cc6228c531f4c91ef/src/nvim/main.c#L137-L156
 
@@ -167,16 +167,14 @@ Different router types on bitbucket.org:
 
 #### Parameters
 
-Four `key=value` arguments override what the current buffer would otherwise provide. They combine with any router type and with the bang:
+`key=value` arguments override what the current buffer would otherwise provide; they combine with any router type and with the bang:
 
-- `remote=`: pick the git remote. For example `:GitLink remote=upstream`, `:GitLink! blame remote=upstream`.
-- `file=`: pick the relative file path. For example `:GitLink file=lua/gitlinker.lua`, `:GitLink! blame file=README.md`.
-- `rev=`: pick the revision, accepting anything `git rev-parse` understands (`HEAD`, `HEAD~3`, a branch, a tag, a short sha). For example `:GitLink rev=00b3f9a1`, `:GitLink! blame rev=v5.5.2`.
-- `nogit=`: link the file on disk without running any git command. Accepts `Yes`/`yes`/`y`/`1` for true and `No`/`no`/`n`/`0` for false, case-insensitively; any other value is false. When true, `remote=` and `rev=` have no effect, `file=` is used as typed, and otherwise the path is resolved relative to the editor working directory instead of the repository root. It pairs with `local`, which is the only router that renders something meaningful without a repository. For example `:GitLink local nogit=yes`.
+- `remote=`: pick the git remote, e.g. `:GitLink remote=upstream`.
+- `file=`: pick the relative file path, e.g. `:GitLink file=lua/gitlinker.lua`.
+- `rev=`: pick the revision — anything `git rev-parse` understands (`HEAD`, `HEAD~3`, a branch, a tag, a short sha), e.g. `:GitLink rev=v5.5.2`.
+- `nogit=`: link the file on disk without running any git command. Values: `Y(es)`/`y(es)`/`1` are true, otherwise false. When true, `remote=` and `rev=` have no effect, `file=` is used as typed, and the path resolves relative to current working directory instead of the repository root. It pairs with `local`, the only router that renders without a repository, e.g. `:GitLink local nogit=yes` to work outside a git repository entirely.
 
-When a parameter is omitted, `remote` is detected from the branch upstream, `file` is the current buffer's path relative to the repository root, and `rev` is the closest revision that exists in the remote: the upstream first, then `HEAD`, then `HEAD~1` through `HEAD~50`. `file` is uri-encoded before it goes into the url, so a path with spaces in it works: quote the value (`:GitLink file="some dir/a b.lua"`) or escape the spaces (`:GitLink file=some\ dir/a\ b.lua`).
-
-With more than one git remote configured the plugin does not guess: it opens a picker (`Please select remote index:`) so you can choose one. Passing `remote=xxx` up front skips the picker, which is what you want in a key mapping.
+When omitted, `remote` is detected from the branch upstream, `file` is the current buffer's path relative to the repository root, and `rev` is the closest revision that exists in the remote (upstream first, then `HEAD`, then `HEAD~1`…`HEAD~50`). `file` is uri-encoded into the url, so quote or escape spaces in a path containing them. With more than one remote configured the plugin opens a picker instead of guessing — pass `remote=xxx` up front to skip it, which is what you want in a key mapping.
 
 ### API
 
@@ -204,20 +202,21 @@ require("gitlinker").link({
 })
 ```
 
-`opts` is an optional lua table with below fields:
+`opts` is an optional lua table:
 
-| Field                 | Type                | Default                                                            | Description                                                                                                                                                                                                                                                                    |
-| --------------------- | ------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `router_type`         | `string?`           | `browse`                                                           | Which router type to use: `browse`, `blame`, `default_branch`, `current_branch`, `local`.                                                                                                                                                                                       |
-| `router`              | `gitlinker.Router?` | the implementations registered by `setup()`                        | Which router implementation to use, see [Configuration](#configuration). Passing your own function overrides them for this call, see [`gitlinker.Router`](#gitlinkerrouter).                                                                                                   |
-| `action`              | `gitlinker.Action?` | `require("gitlinker.actions").clipboard`                           | What to do with the url, see [`gitlinker.Action`](#gitlinkeraction). `require("gitlinker.actions").clipboard` copies the url to the clipboard, `require("gitlinker.actions").open` opens the url in the browser, and any other callable receives the url as its only argument. |
-| `lstart`/`lend`       | `integer?`          | the current line, or the last visual selection when in visual mode | Line range, i.e. start and end line numbers.                                                                                                                                                                                                                                   |
-| `message`             | `boolean?`          | the configured value                                               | Whether to print the url in the command line, see [Configuration](#configuration).                                                                                                                                                                                             |
-| `warn_on_file_change` | `boolean?`          | the configured value                                               | Whether to print a warning message when file is changed, see [Configuration](#configuration).                                                                                                                                                                                  |
-| `highlight_duration`  | `integer?`          | the configured value                                               | How long, in milliseconds, to highlight the linked line range. `0` disables the highlight.                                                                                                                                                                                     |
-| `remote`              | `string?`           | the remote detected from the branch upstream                       | Specify the git remote.                                                                                                                                                                                                                                                        |
-| `file`                | `string?`           | the current buffer's name                                          | Specify the relative file path.                                                                                                                                                                                                                                                |
-| `rev`                 | `string?`           | the closest revision that exists in the remote                     | Specify the revision.                                                                                                                                                                                                                                                          |
+| Field                 | Type                | Default                                                            | Description                                                                                                                                                                              |
+| --------------------- | ------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `router_type`         | `string?`           | `browse`                                                           | Which router type to use: `browse`, `blame`, `default_branch`, `current_branch`, `local`.                                                                                                |
+| `router`              | `gitlinker.Router?` | the implementations registered by `setup()`                        | Which router implementation to use, see [Configuration](#configuration). Passing your own function overrides them for this call, see [`gitlinker.Router`](#gitlinkerrouter).             |
+| `action`              | `gitlinker.Action?` | `require("gitlinker.actions").clipboard`                           | What to do with the url: `clipboard` copies it, `open` opens it in the browser, or any other callable receives the url as its only argument. See [`gitlinker.Action`](#gitlinkeraction). |
+| `lstart`/`lend`       | `integer?`          | the current line, or the last visual selection when in visual mode | Line range, i.e. start and end line numbers.                                                                                                                                             |
+| `message`             | `boolean?`          | the configured value                                               | Whether to print the url in the command line, see [Configuration](#configuration).                                                                                                       |
+| `warn_on_file_change` | `boolean?`          | the configured value                                               | Whether to print a warning message when file is changed, see [Configuration](#configuration).                                                                                            |
+| `highlight_duration`  | `integer?`          | the configured value                                               | How long, in milliseconds, to highlight the linked line range. `0` disables the highlight.                                                                                               |
+| `remote`              | `string?`           | the remote detected from the branch upstream                       | Specify the git remote.                                                                                                                                                                  |
+| `file`                | `string?`           | the current buffer's name                                          | Specify the relative file path.                                                                                                                                                          |
+| `rev`                 | `string?`           | the closest revision that exists in the remote                     | Specify the revision.                                                                                                                                                                    |
+| `nogit`               | `boolean?`          | `false`                                                            | Skip git entirely when true: no remote, no revision, and the path resolves against the working directory instead of the repository root. Pairs with the `local` router.                |
 
 > [!WARNING]
 >
@@ -233,8 +232,8 @@ function(lk:gitlinker.Linker):string?
 
 **Parameters:**
 
-| Field | Type               | Description                                                                                                                                                                                                                 |
-| ----- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Field | Type               | Description                                                                                                                                                                                                              |
+| ----- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `lk`  | `gitlinker.Linker` | A table holding everything needed to build the url: `remote_url`, `protocol`, `host`, `org`, `repo`, `rev`, `file`, `lstart`, `lend`, `file_changed`, and so on. See [Lua Function](#lua-function) for the full field list. |
 
 **Returns:**
@@ -339,7 +338,7 @@ require("gitlinker").setup(opts)
 | `file_log`            | `boolean`                   | `false`                                               | Also write logs to `stdpath("data")/gitlinker.log`.                                              |
 | `clipboard_override`  | `function?` \| `false`      | `false`                                               | Custom clipboard writer used by `:GitLink`, see [Alternative Clipboard](#alternative-clipboard). |
 
-Calling `setup()` is optional: the plugin file calls it with empty options when the plugin is loaded. Calling it a second time merges over the defaults again, so repeated calls are harmless.
+Calling `setup()` is optional — the plugin calls it with empty options when loaded — and repeated calls are harmless (each merges over the defaults again).
 
 ### Customize Urls
 
@@ -347,9 +346,7 @@ Calling `setup()` is optional: the plugin file calls it with empty options when 
 >
 > Recommend reading [Git Protocols](https://git-scm.com/book/en/v2/Git-on-the-Server-The-Protocols) and [giturlparser](https://github.com/linrongbin16/giturlparser.lua?tab=readme-ov-file#features) for a better understanding of git urls.
 
-You can bind a router to a private git host with a key-value pair, the key is a [lua pattern](https://www.lua.org/pil/20.2.html) (similar to [Regular expression](https://en.wikipedia.org/wiki/Regular_expression) but much worse), the value is either a [string template](#string-template) or a [lua function](#lua-function).
-
-For example with GitHub Enterprise domain, you can add your own bindings:
+You can bind a router to a private git host: the key is a [lua pattern](https://www.lua.org/pil/20.2.html) matched against the host, the value is a [string template](#string-template) or a [lua function](#lua-function). For GitHub Enterprise, for example:
 
 ```lua
 require("gitlinker").setup({
@@ -368,7 +365,7 @@ require("gitlinker").setup({
 })
 ```
 
-In above example, the key `"^your%.github%.com"` matches the remote git domain `"your.github.com"`, and it will generate the git url with a string template, with multiple components: `_A.ORG`, `_A.REPO`, `_A.REV`, etc. See [string template](#string-template) for more details.
+In the example above, the key `"^your%.github%.com"` matches the remote domain `"your.github.com"` and the value builds the url from string template components like `_A.ORG`, `_A.REPO`, `_A.REV`. See [string template](#string-template) for details.
 
 #### String Template
 
@@ -413,7 +410,7 @@ require("gitlinker").setup({
 })
 ```
 
-The template string uses curly braces `{}` to hold lua expressions, evaluated through [luaeval()](https://neovim.io/doc/user/lua.html#lua-eval), so anything `luaeval` accepts works, including string literals. While error messages from a broken template can be confusing.
+The template string uses curly braces `{}` to hold lua expressions, evaluated through [luaeval()](https://neovim.io/doc/user/lua.html#lua-eval), so anything `luaeval` accepts works, including string literals. Note that an error from a broken template can be confusing.
 
 #### Lua Function
 
@@ -437,106 +434,40 @@ You can also implement a router as a lua function. It receives one table, with t
 | `default_branch` | `string?` | Default branch.                                                           |
 | `current_branch` | `string?` | Current branch.                                                           |
 
-The previous example, implemented as a function:
+A github enterprise host is a common case, since it speaks the same url structure as `github.com`. One factory can serve both the `browse` and `blame` router bindings — only the path segment differs:
 
 ```lua
---- @param s string
---- @param t string
---- @return boolean
-local function string_endswith(s, t)
-  return string.len(s) >= string.len(t) and string.sub(s, #s - #t + 1) == t
-end
-
---- @param lk gitlinker.Linker
---- @return string
-local function your_router(lk)
-  local builder = "https://"
-  -- host
-  builder = builder .. lk.host .. "/"
-  -- org
-  builder = builder .. lk.org .. "/"
-  -- repo
-  local repo = lk.repo
-  if string_endswith(repo, ".git") then
-    repo = repo:sub(1, #repo - 4)
+--- @param kind "blob" | "blame"
+--- @return gitlinker.Router
+local function github_router(kind)
+  return function(lk)
+    local repo = (lk.repo or ""):gsub("%.git$", "")
+    local location = string.format("%s?plain=1#L%d", lk.file, lk.lstart)
+    if lk.lend > lk.lstart then
+      location = location .. string.format("-L%d", lk.lend)
+    end
+    return table.concat({
+      "https://" .. lk.host,
+      lk.org,
+      repo,
+      kind,
+      lk.rev,
+      location,
+    }, "/")
   end
-  builder = builder .. repo .. "/"
-  -- blob and rev
-  builder = builder .. "blob/" .. lk.rev .. "/"
-  -- file
-  builder = builder .. lk.file
-  -- line range
-  builder = builder .. string.format("?&lines=%d", lk.lstart)
-  if lk.lend > lk.lstart then
-    builder = builder
-      .. string.format("&lines-count=%d", lk.lend - lk.lstart + 1)
-  end
-  return builder
 end
 
 require("gitlinker").setup({
   router = {
-    browse = {
-      ["^github%.your%.host"] = your_router,
-    },
-  },
-})
-```
-
-A github enterprise host is a common case, since it speaks the same url structure as `github.com`:
-
-```lua
---- @param lk gitlinker.Linker
---- @return string
-local function github_browse(lk)
-  local repo = (lk.repo or ""):gsub("%.git$", "")
-  local location = string.format("%s?plain=1#L%d", lk.file, lk.lstart)
-  if lk.lend > lk.lstart then
-    location = location .. string.format("-L%d", lk.lend)
-  end
-  return table.concat({
-    "https://" .. lk.host,
-    lk.org,
-    repo,
-    "blob",
-    lk.rev,
-    location,
-  }, "/")
-end
-
---- @param lk gitlinker.Linker
---- @return string
-local function github_blame(lk)
-  local repo = (lk.repo or ""):gsub("%.git$", "")
-  local location = string.format("%s?plain=1#L%d", lk.file, lk.lstart)
-  if lk.lend > lk.lstart then
-    location = location .. string.format("-L%d", lk.lend)
-  end
-  return table.concat({
-    "https://" .. lk.host,
-    lk.org,
-    repo,
-    "blame",
-    lk.rev,
-    location,
-  }, "/")
-end
-
-require("gitlinker").setup({
-  router = {
-    browse = {
-      ["^github%.your%.host"] = github_browse,
-    },
-    blame = {
-      ["^github%.your%.host"] = github_blame,
-    },
+    browse = { ["^github%.your%.host"] = github_router("blob") },
+    blame = { ["^github%.your%.host"] = github_router("blame") },
   },
 })
 ```
 
 ### Create Your Own Router
 
-Routers use the same engine everywhere, so a new router type is just a new key in `router`. This one, `file_only`, generates urls without line numbers:
+Routers share one engine, so a new router type is just a new key in `router`. This one, `file_only`, generates urls without line numbers:
 
 ```lua
 require("gitlinker").setup({
@@ -589,19 +520,19 @@ require("gitlinker").setup({
 | -------------------------------- | ------------- | ------------------------------------ |
 | NvimGitLinkerHighlightTextObject | Search        | highlight line ranges when copy/open |
 
-The group is created only when `highlight_duration` is greater than `0`, and only if it does not exist yet, so you can define your own colors before the plugin loads.
+The group is created only when `highlight_duration` > `0` and only if it does not exist yet, so you can define your own colors before the plugin loads.
 
 ## Development
 
-To develop the project and make a PR, please set up:
+To develop the project and make a PR, set up:
 
 - [lua_ls](https://github.com/LuaLS/lua-language-server)
 - [stylua](https://github.com/JohnnyMorganz/StyLua)
 - [selene](https://github.com/Kampfkarren/selene)
 
-To run unit tests, please use `make test`.
+Run unit tests with `make test`.
 
-Do not touch below files as they are vendored from other projects:
+Do not touch the following files, they are vendored from other projects:
 
 - `lua/gitlinker/async.lua` and `lua/gitlinker/async/` are from [async.nvim](https://github.com/lewis6991/async.nvim).
 - `lua/gitlinker/giturlparser.lua` is from [giturlparser.lua](https://github.com/linrongbin16/giturlparser.lua).
