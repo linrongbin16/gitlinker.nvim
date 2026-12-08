@@ -133,6 +133,7 @@ git clone https://github.com/linrongbin16/gitlinker.nvim \
 - `:GitLink blame`: `blame` url, copied to the clipboard.
 - `:GitLink default_branch`: url pinned to the default branch instead of a commit id.
 - `:GitLink current_branch`: url pinned to the current branch.
+- `:GitLink local`: copy a `path:line` reference instead of a url, for pasting into an editor or an agent prompt. A single line becomes `src/utils/auth.ts:42`, a selection becomes `src/utils/auth.ts:42-58`.
 - `:GitLink!`: same url as `:GitLink`, but opened in the browser instead of copied. For example: `:GitLink! blame`.
 
 The command takes a range and completes router types on `<Tab>`:
@@ -152,6 +153,12 @@ A router type is a set of implementations bound to different git host websites, 
 | `blame`            | `/blame/<rev>/<file>`                | `/blame/<rev>/<file>`        | `/annotate/<rev>/<file>`        | `/blame/commit/<rev>/<file>`                      | not supported                                      |
 | `default_branch`   | `/blob/<default>/<file>`             | `/blob/<default>/<file>`     | `/src/<default>/<file>`         | `/src/branch/<default>/<file>`                    | same as `browse`                                   |
 | `current_branch`   | `/blob/<current>/<file>`             | `/blob/<current>/<file>`     | `/src/<current>/<file>`         | `/src/branch/<current>/<file>`                    | same as `browse`                                   |
+| `local`            | `src/utils/auth.ts:42-58`            | `src/utils/auth.ts:42-58`    | `src/utils/auth.ts:42-58`       | `src/utils/auth.ts:42-58`                         | `src/utils/auth.ts:42-58`                          |
+
+`local` differs from the others: it builds no url and no git host takes part. It prints the file path relative to the repository root with its line range, using the `path:line` / `path:start-end` convention editors and AI agents understand. A single line drops the range:
+
+- `:GitLink local` on line 42: `src/utils/auth.ts:42`
+- `:GitLink local` over lines 42-58: `src/utils/auth.ts:42-58`
 
 Same file, four router types, on bitbucket.org:
 
@@ -202,7 +209,7 @@ require("gitlinker").link({
 
 | Field                 | Type                | Default                                                            | Description                                                                                                                                                                                                                                                                    |
 | --------------------- | ------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `router_type`         | `string?`           | `browse`                                                           | Which router type to use: `browse`, `blame`, `default_branch`, `current_branch`.                                                                                                                                                                                               |
+| `router_type`         | `string?`           | `browse`                                                           | Which router type to use: `browse`, `blame`, `default_branch`, `current_branch`, `local`.                                                                                                                                                                                       |
 | `router`              | `gitlinker.Router?` | the implementations registered by `setup()`                        | Which router implementation to use, see [Configuration](#configuration). Passing your own function overrides them for this call, see [`gitlinker.Router`](#gitlinkerrouter).                                                                                                   |
 | `action`              | `gitlinker.Action?` | `require("gitlinker.actions").clipboard`                           | What to do with the url, see [`gitlinker.Action`](#gitlinkeraction). `require("gitlinker.actions").clipboard` copies the url to the clipboard, `require("gitlinker.actions").open` opens the url in the browser, and any other callable receives the url as its only argument. |
 | `lstart`/`lend`       | `integer?`          | the current line, or the last visual selection when in visual mode | Line range, i.e. start and end line numbers.                                                                                                                                                                                                                                   |

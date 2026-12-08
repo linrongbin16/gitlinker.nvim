@@ -818,6 +818,40 @@ describe("gitlinker", function()
       )
     end)
   end)
+  describe("[local]", function()
+    --- Build the link the router receives and read the reference back out of it.
+    --- The path arrives uri-encoded, as it does for every url template, so the
+    --- cases below pin the decoded form that names a file on disk.
+    --- @param file string
+    --- @param lstart integer
+    --- @param lend integer
+    --- @return string?
+    local function local_ref(file, lstart, lend)
+      local lk = {
+        remote_url = "git@github.com:linrongbin16/gitlinker.nvim.git",
+        username = "git",
+        host = "github.com",
+        org = "linrongbin16",
+        repo = "gitlinker.nvim.git",
+        rev = "399b1d05473c711fc5592a6ffc724e231c403486",
+        file = file,
+        lstart = lstart,
+        lend = lend,
+        file_changed = false,
+      } --[[@as gitlinker.Linker]]
+      return gitlinker._router("local", lk)
+    end
+
+    it("names a single line", function()
+      assert_eq(local_ref("src/utils/auth.ts", 42, 42), "src/utils/auth.ts:42")
+    end)
+    it("names a line range", function()
+      assert_eq(local_ref("src/utils/auth.ts", 42, 58), "src/utils/auth.ts:42-58")
+    end)
+    it("decodes the path the linker encodes for a url", function()
+      assert_eq(local_ref("src/my%20dir/auth%20file.ts", 7, 9), "src/my dir/auth file.ts:7-9")
+    end)
+  end)
   describe("[_worker]", function()
     it("is function", function()
       local lk = {
