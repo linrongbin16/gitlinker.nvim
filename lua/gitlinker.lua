@@ -465,15 +465,13 @@ end
 --- Whether a `nogit=` value means true.
 ---
 --- `nogit=` is a boolean flag, so its value has to map onto `true`/`false`.
---- The spellings a human types ("yes", "no") and the ones a script might
---- ("1", "0") are both accepted, case-insensitively; anything else is false.
---- The key itself is still matched against the command line exactly as the
---- other keys are.
+--- The accepted spellings are "Yes", "yes", "Y", "y" and "1"; anything else
+--- is false. The key itself is still matched against the command line exactly
+--- as the other keys are.
 --- @param value string
 --- @return boolean
 local function _is_truthy(value)
-  value = string.lower(value)
-  return value == "yes" or value == "y" or value == "1"
+  return value == "Yes" or value == "yes" or value == "Y" or value == "y" or value == "1"
 end
 
 --- @param args string?
