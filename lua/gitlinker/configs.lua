@@ -1,3 +1,5 @@
+local types = require("gitlinker.types")
+
 local M = {}
 
 -- NOTE: Bitbucket Cloud serves ssh traffic on a dedicated host,
@@ -205,6 +207,31 @@ local Defaults = {
         .. "{_A.REPO .. '.git'};a=blob;"
         .. "f={_A.FILE}"
         .. "#l{_A.LSTART}",
+    },
+    -- A reference to the file on this machine, for pasting into an editor or
+    -- into an AI agent prompt: a single line is '<path>:<line>', a range is
+    -- '<path>:<start>-<end>'.
+    -- example: src/utils/auth.ts:42
+    -- example: src/utils/auth.ts:42-58
+    --
+    -- The key is spelled ['local'] because `local` is a reserved word in lua.
+    -- No git host takes part, so the pattern matches any of them; this is the
+    -- only builtin type that builds no url.
+    ["local"] = {
+      [".*"] = function(lk)
+        if types.str_empty(lk.file) then
+          return nil
+        end
+        -- The linker hands `file` out uri-encoded, since every other type
+        -- pastes it into a url: a space arrives as '%20', which names no file
+        -- on disk and would travel into the agent prompt unchanged.
+        local file = vim.uri_decode(lk.file)
+        local lend = types.greater_equal(lk.lend, lk.lstart) and lk.lend or lk.lstart
+        if lend > lk.lstart then
+          return string.format("%s:%d-%d", file, lk.lstart, lend)
+        end
+        return string.format("%s:%d", file, lk.lstart)
+      end,
     },
   },
 

@@ -313,7 +313,7 @@ local function _error_message(err)
   return vim.inspect(err)
 end
 
---- @param opts {action:gitlinker.Action|boolean,router:gitlinker.Router,lstart:integer,lend:integer,message:boolean?,warn_on_file_change:boolean?,highlight_duration:integer?,remote:string?,file:string?,rev:string?}
+--- @param opts {action:gitlinker.Action|boolean,router:gitlinker.Router,lstart:integer,lend:integer,message:boolean?,warn_on_file_change:boolean?,highlight_duration:integer?,remote:string?,file:string?,rev:string?,nogit:boolean?}
 --- @return string?
 local _link = function(opts)
   local confs = configs.get()
@@ -348,7 +348,7 @@ local _link = function(opts)
 
   local highlight_target = _highlight_target(opts, confs)
 
-  local lk, lk_err = linker.make_linker(bufnr, opts.remote, opts.file, opts.rev)
+  local lk, lk_err = linker.make_linker(bufnr, opts.remote, opts.file, opts.rev, opts.nogit)
   if not lk then
     if lk_err then
       log.err(lk_err)
@@ -447,7 +447,7 @@ local _link = function(opts)
   return url
 end
 
---- @param opts {action:gitlinker.Action?,router:gitlinker.Router,lstart:integer,lend:integer,message:boolean?,warn_on_file_change:boolean?,highlight_duration:integer?,remote:string?,file:string?,rev:string?}
+--- @param opts {action:gitlinker.Action?,router:gitlinker.Router,lstart:integer,lend:integer,message:boolean?,warn_on_file_change:boolean?,highlight_duration:integer?,remote:string?,file:string?,rev:string?,nogit:boolean?}
 --- @return string?
 local _void_link = function(opts)
   return async.run(_link, opts)
@@ -462,8 +462,20 @@ end
 --- that follows it, inside and outside quotes, so a value may also contain a
 --- literal `"`.
 ---
+--- Whether a `nogit=` value means true.
+---
+--- `nogit=` is a boolean flag, so its value has to map onto `true`/`false`.
+--- The accepted spellings are "Yes", "yes", "Y", "y" and "1"; anything else
+--- is false. The key itself is still matched against the command line exactly
+--- as the other keys are.
+--- @param value string
+--- @return boolean
+local function _is_truthy(value)
+  return value == "Yes" or value == "yes" or value == "Y" or value == "y" or value == "1"
+end
+
 --- @param args string?
---- @return {router_type:string,remote:string?,file:string?,rev:string?}
+--- @return {router_type:string,remote:string?,file:string?,rev:string?,nogit:boolean?}
 local function _parse_args(args)
   args = args or ""
 
@@ -471,8 +483,16 @@ local function _parse_args(args)
   local remote = nil
   local file = nil
   local rev = nil
+  local nogit = nil
   if string.len(args) == 0 then
-    return { router_type = router_type, remote = remote, file = file, rev = rev }
+    -- An absent flag stays absent (nil drops the key); the main path below
+    -- keeps it that way unless the value reads as true.
+    return {
+      router_type = router_type,
+      remote = remote,
+      file = file,
+      rev = rev,
+    }
   end
 
   -- A word is a run of characters split only by unescaped, unquoted blanks.
@@ -516,12 +536,30 @@ local function _parse_args(args)
         file = a:sub(6)
       elseif vim.startswith(a, "rev=") then
         rev = a:sub(5)
+      elseif vim.startswith(a, "nogit=") then
+        -- Like the repeated keys: the last value on the line wins. A value is
+        -- only ever read for its truthiness, so `nogit=whatever` is `false`,
+        -- not an error, and the word is never mistaken for a router name.
+        nogit = _is_truthy(a:sub(7))
       else
         router_type = a
       end
     end
   end
-  return { router_type = router_type, remote = remote, file = file, rev = rev }
+  -- A falsy `nogit` leaves the flag unset, exactly as if the parameter had
+  -- never been typed: `nogit=false` would place a key that `pairs` sees and
+  -- that pcall-protected callers might pass through, whereas `nil` makes
+  -- `opts.nogit` read as falsy at every call site either way.
+  local result = {
+    router_type = router_type,
+    remote = remote,
+    file = file,
+    rev = rev,
+  }
+  if nogit then
+    result.nogit = true
+  end
+  return result
 end
 
 --- @param opts gitlinker.Options?
@@ -581,6 +619,7 @@ local function setup(opts)
       remote = parsed.remote,
       file = parsed.file,
       rev = parsed.rev,
+      nogit = parsed.nogit,
     })
   end, {
     nargs = "*",
@@ -604,7 +643,7 @@ end
 --- same table to every press, so writing the defaults into the caller's table
 --- would make the second press reuse the line range resolved by the first one.
 ---
---- @param opts {router_type:string?,router:gitlinker.Router?,action:gitlinker.Action?,lstart:integer?,lend:integer?,message:boolean?,warn_on_file_change:boolean?,highlight_duration:integer?,remote:string?,file:string?,rev:string?}?
+--- @param opts {router_type:string?,router:gitlinker.Router?,action:gitlinker.Action?,lstart:integer?,lend:integer?,message:boolean?,warn_on_file_change:boolean?,highlight_duration:integer?,remote:string?,file:string?,rev:string?,nogit:boolean?}?
 local function link(opts)
   opts = vim.deepcopy(opts or {})
 
@@ -628,6 +667,7 @@ local function link(opts)
     remote = opts.remote,
     file = opts.file,
     rev = opts.rev,
+    nogit = opts.nogit,
   })
 end
 
