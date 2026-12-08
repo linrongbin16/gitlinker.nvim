@@ -32,13 +32,60 @@ end
 --- @param remote string?
 --- @param file string?
 --- @param rev string?
+--- @param nogit boolean?  when true, build the link without running any git command.
 --- @return gitlinker.Linker?, string?
-local function make_linker(bufnr, remote, file, rev)
+local function make_linker(bufnr, remote, file, rev, nogit)
   -- The buffer is resolved by the caller, before the first `await` below. This
   -- function suspends while `git` runs, and the user is free to switch files in
   -- the meantime: reading the current buffer afterwards linked whichever file
   -- was open when the command finished instead of the one it started from.
   local buf_path = vim.api.nvim_buf_get_name(bufnr)
+
+  -- `nogit` links what is on disk, without touching the repository at all: no
+  -- working tree lookup, no remote, no revision. The buffer is resolved
+  -- against the editor working directory, and every git-dependent field below
+  -- is left empty -- only the `local` router renders something meaningful for
+  -- such a link, which is the point. Nothing here suspends, so the buffer is
+  -- read while it is still valid.
+  if nogit then
+    local relpath
+    if types.str_empty(file) then
+      relpath = path.buffer_relpath(bufnr, vim.fn.getcwd())
+      if not relpath then
+        return nil,
+          string.format(
+            "fatal: the buffer %s is not inside the working directory %s, pass a file= or run from the directory that contains it",
+            vim.inspect(buf_path),
+            vim.inspect(vim.fn.getcwd())
+          )
+      end
+    else
+      -- A `file=` value is handed through as typed, like every other router.
+      relpath = file
+    end
+
+    local o = {
+      remote_url = "",
+      protocol = nil,
+      username = nil,
+      password = nil,
+      host = "",
+      port = nil,
+      org = nil,
+      repo = "",
+      rev = "",
+      file = vim.uri_encode(relpath),
+      ---@diagnostic disable-next-line: need-check-nil
+      lstart = nil,
+      ---@diagnostic disable-next-line: need-check-nil
+      lend = nil,
+      file_changed = false,
+      default_branch = nil,
+      current_branch = nil,
+    }
+    log.debug(string.format("|make_linker| nogit o:%s", vim.inspect(o)))
+    return o, nil
+  end
 
   local buf_dir, buf_dir_err = _get_buf_dir(buf_path)
   if not buf_dir then

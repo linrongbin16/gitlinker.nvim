@@ -205,6 +205,37 @@ describe("gitlinker", function()
       assert_same(parse("FILE=a.lua"), { router_type = "FILE=a.lua" })
       assert_same(parse("Remote=up"), { router_type = "Remote=up" })
     end)
+
+    it("reads nogit=yes values as true", function()
+      assert_same(parse("nogit=yes"), { router_type = "browse", nogit = true })
+      assert_same(parse("nogit=Yes"), { router_type = "browse", nogit = true })
+      assert_same(parse("nogit=y"), { router_type = "browse", nogit = true })
+      assert_same(parse("nogit=1"), { router_type = "browse", nogit = true })
+    end)
+
+    it("reads nogit=no values as false", function()
+      -- A falsy value leaves the flag unset, so the key is absent, exactly as
+      -- if the parameter had never been typed.
+      assert_same(parse("nogit=no"), { router_type = "browse" })
+      assert_same(parse("nogit=No"), { router_type = "browse" })
+      assert_same(parse("nogit=n"), { router_type = "browse" })
+      assert_same(parse("nogit=0"), { router_type = "browse" })
+    end)
+
+    it("keeps an unknown nogit value false", function()
+      assert_same(parse("nogit=whatever"), { router_type = "browse" })
+      assert_same(parse("nogit="), { router_type = "browse" })
+    end)
+
+    it("combines nogit with a router name", function()
+      assert_same(parse("local nogit=yes"), { router_type = "local", nogit = true })
+      assert_same(parse("nogit=yes local"), { router_type = "local", nogit = true })
+    end)
+
+    it("takes the last nogit value on the line", function()
+      assert_same(parse("nogit=no nogit=yes"), { router_type = "browse", nogit = true })
+      assert_same(parse("nogit=yes nogit=no"), { router_type = "browse" })
+    end)
   end)
 
   describe("[_normalize_range]", function()
@@ -973,10 +1004,11 @@ describe("gitlinker", function()
     -- through the action it runs. Capture it there instead of writing the real
     -- `+` register, which made these cases depend on the clipboard provider.
     --- @param router_type string
+    --- @param extra table?  extra opts, merged over the defaults below.
     --- @return string?
-    local function link_url_of(router_type)
+    local function link_url_of(router_type, extra)
       local url
-      gitlinker._void_link({
+      gitlinker._void_link(vim.tbl_extend("force", {
         action = function(u)
           url = u
         end,
@@ -985,7 +1017,7 @@ describe("gitlinker", function()
         end,
         lstart = 1,
         lend = 1,
-      })
+      }, extra or {}))
       vim.wait(5000, function()
         return url ~= nil
       end, 10)
@@ -1011,6 +1043,13 @@ describe("gitlinker", function()
         link_url_of("browse"),
         "https://github.com/acme/demo/blob/" .. MOCK_REV .. "/lua/gitlinker.lua?plain=1#L1"
       )
+    end)
+
+    it("links local under nogit without running any git command", function()
+      -- `nogit` skips every git call, so no mock is installed: any `vim.system`
+      -- invocation would hit the real `git` API and be caught by `after_each`
+      -- as a leftover task once the mock stack is unwound.
+      assert_eq(link_url_of("local", { nogit = true }), "lua/gitlinker.lua:1")
     end)
 
     it("links blame", function()

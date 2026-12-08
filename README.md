@@ -155,25 +155,24 @@ A router type is a set of implementations bound to different git host websites, 
 | `current_branch`   | `/blob/<current>/<file>`             | `/blob/<current>/<file>`     | `/src/<current>/<file>`         | `/src/branch/<current>/<file>`                    | same as `browse`                                   |
 | `local`            | `src/utils/auth.ts:42-58`            | `src/utils/auth.ts:42-58`    | `src/utils/auth.ts:42-58`       | `src/utils/auth.ts:42-58`                         | `src/utils/auth.ts:42-58`                          |
 
-`local` differs from the others: it builds no url and no git host takes part. It prints the file path relative to the repository root with its line range, using the `path:line` / `path:start-end` convention editors and AI agents understand. A single line drops the range:
+`local` differs from the others: it builds no url and no git host takes part. It prints the file path relative to the repository root with its line range, using the `path:line` / `path:start-end` convention editors and AI agents understand. When using `local`, you can also set `nogit=yes`, which links the file on disk without running a single git command. This is what lets the plugin generate without git repository at all: `:GitLink local nogit=yes`.
 
-- `:GitLink local` on line 42: `src/utils/auth.ts:42`
-- `:GitLink local` over lines 42-58: `src/utils/auth.ts:42-58`
-
-Same file, four router types, on bitbucket.org:
+Different router types on bitbucket.org:
 
 - `browse`: https://bitbucket.org/gitlinkernvim/gitlinker.nvim/src/dbf3922382576391fbe50b36c55066c1768b08b6/.gitignore#lines-9:14
 - `blame`: https://bitbucket.org/gitlinkernvim/gitlinker.nvim/annotate/dbf3922382576391fbe50b36c55066c1768b08b6/.gitignore#lines-9:14
 - `default_branch`: https://bitbucket.org/gitlinkernvim/gitlinker.nvim/src/master/.gitignore#lines-9:14
 - `current_branch`: https://bitbucket.org/gitlinkernvim/gitlinker.nvim/src/feat-dev/.gitignore#lines-9:14
+- `local`: `.gitignore:9-14`
 
 #### Parameters
 
-Three `key=value` arguments override what the current buffer would otherwise provide. They combine with any router type and with the bang:
+Four `key=value` arguments override what the current buffer would otherwise provide. They combine with any router type and with the bang:
 
 - `remote=`: pick the git remote. For example `:GitLink remote=upstream`, `:GitLink! blame remote=upstream`.
 - `file=`: pick the relative file path. For example `:GitLink file=lua/gitlinker.lua`, `:GitLink! blame file=README.md`.
 - `rev=`: pick the revision, accepting anything `git rev-parse` understands (`HEAD`, `HEAD~3`, a branch, a tag, a short sha). For example `:GitLink rev=00b3f9a1`, `:GitLink! blame rev=v5.5.2`.
+- `nogit=`: link the file on disk without running any git command. Accepts `Yes`/`yes`/`y`/`1` for true and `No`/`no`/`n`/`0` for false, case-insensitively; any other value is false. When true, `remote=` and `rev=` have no effect, `file=` is used as typed, and otherwise the path is resolved relative to the editor working directory instead of the repository root. It pairs with `local`, which is the only router that renders something meaningful without a repository. For example `:GitLink local nogit=yes`.
 
 When a parameter is omitted, `remote` is detected from the branch upstream, `file` is the current buffer's path relative to the repository root, and `rev` is the closest revision that exists in the remote: the upstream first, then `HEAD`, then `HEAD~1` through `HEAD~50`. `file` is uri-encoded before it goes into the url, so a path with spaces in it works: quote the value (`:GitLink file="some dir/a b.lua"`) or escape the spaces (`:GitLink file=some\ dir/a\ b.lua`).
 
@@ -189,7 +188,7 @@ With more than one git remote configured the plugin does not guess: it opens a p
 --- @alias gitlinker.Linker {remote_url:string, protocol:string?, username:string?, password:string?, host:string, port:string?, org:string?, repo:string, rev:string, file:string, lstart:integer, lend:integer, file_changed:boolean, default_branch:string?, current_branch:string?}
 --- @alias gitlinker.Router fun(lk:gitlinker.Linker):string?
 --- @alias gitlinker.Action fun(url:string):any
---- @param opts {router_type:string?, router:gitlinker.Router?, action:gitlinker.Action?, lstart:integer?, lend:integer?, message:boolean?, warn_on_file_change:boolean?, highlight_duration:integer?, remote:string?, file:string?, rev:string?}?
+--- @param opts {router_type:string?, router:gitlinker.Router?, action:gitlinker.Action?, lstart:integer?, lend:integer?, message:boolean?, warn_on_file_change:boolean?, highlight_duration:integer?, remote:string?, file:string?, rev:string?, nogit:boolean?}?
 require("gitlinker").link(opts)
 ```
 
