@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.2.0](https://github.com/linrongbin16/gitlinker.nvim/compare/v6.1.0...v6.2.0) (2026-12-30)
+
+
+### Features
+
+* **router:** support a nogit= parameter ([#369](https://github.com/linrongbin16/gitlinker.nvim/issues/369)) ([78a0d32](https://github.com/linrongbin16/gitlinker.nvim/commit/78a0d32230b964e10326dde6140f24bd258974f5))
+
+
+### Bug Fixes
+
+* resolve file symlinks before locating the Git repository ([#372](https://github.com/linrongbin16/gitlinker.nvim/issues/372)) ([d5bbd08](https://github.com/linrongbin16/gitlinker.nvim/commit/d5bbd0861dbc242ad885aabb18f00551efc4f613))
+
 ## [6.1.0](https://github.com/linrongbin16/gitlinker.nvim/compare/v6.0.1...v6.1.0) (2026-11-15)
 
 
