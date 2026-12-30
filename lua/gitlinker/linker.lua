@@ -9,7 +9,7 @@ local giturlparser = require("gitlinker.giturlparser")
 --- @param buf_path string
 --- @return string?, string?
 local function _get_buf_dir(buf_path)
-  local buf_dir = vim.fn.fnamemodify(buf_path, ":p:h")
+  local buf_dir = vim.fn.fnamemodify(vim.fn.resolve(buf_path), ":p:h")
   log.debug(
     string.format(
       "|_get_buf_dir| buf_path:%s, buf_dir:%s",
