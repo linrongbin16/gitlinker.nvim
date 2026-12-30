@@ -1,6 +1,7 @@
 local log = require("gitlinker.log")
 local types = require("gitlinker.types")
 local async = require("gitlinker.async")
+local compact = require("gitlinker.compact")
 
 local git = require("gitlinker.git")
 local path = require("gitlinker.path")
@@ -9,7 +10,7 @@ local giturlparser = require("gitlinker.giturlparser")
 --- @param buf_path string
 --- @return string?, string?
 local function _get_buf_dir(buf_path)
-  local buf_dir = vim.fn.fnamemodify(buf_path, ":p:h")
+  local buf_dir = vim.fn.fnamemodify(vim.fn.resolve(buf_path), ":p:h")
   log.debug(
     string.format(
       "|_get_buf_dir| buf_path:%s, buf_dir:%s",
@@ -61,7 +62,7 @@ local function make_linker(bufnr, remote, file, rev, nogit)
       end
     else
       -- A `file=` value is handed through as typed, like every other router.
-      relpath = file
+      relpath = file --[[@as string]]
     end
 
     local o = {
@@ -74,7 +75,7 @@ local function make_linker(bufnr, remote, file, rev, nogit)
       org = nil,
       repo = "",
       rev = "",
-      file = vim.uri_encode(relpath),
+      file = compact.uri_encode(relpath),
       ---@diagnostic disable-next-line: need-check-nil
       lstart = nil,
       ---@diagnostic disable-next-line: need-check-nil
@@ -200,7 +201,7 @@ local function make_linker(bufnr, remote, file, rev, nogit)
     if not file_in_rev then
       return nil, file_in_rev_err
     end
-    file = vim.uri_encode(relpath)
+    file = compact.uri_encode(relpath)
 
     -- `git` resumed this coroutine in a fast event context, and the checks
     -- below touch the editor again, so hop back to the main loop first.
@@ -212,7 +213,7 @@ local function make_linker(bufnr, remote, file, rev, nogit)
     end
     file_changed = changed
   else
-    file = vim.uri_encode(file)
+    file = compact.uri_encode(file --[[@as string]])
   end
 
   -- A missing default/current branch must not stop the link from being built,

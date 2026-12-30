@@ -164,6 +164,19 @@ describe("gitlinker root semantics", function()
     end)
   end)
 
+  it("links a file opened through a symlink outside the repository", function()
+    local symlink = vim.fn.tempname()
+    assert(vim.uv.fs_symlink(sub .. "/a.txt", symlink))
+    vim.cmd("edit " .. vim.fn.fnameescape(symlink))
+
+    wait_async(function()
+      local lk, err = linker.make_linker(vim.api.nvim_get_current_buf())
+      assert(lk, err)
+      assert_eq(lk.file, "sub/a.txt")
+    end)
+    vim.fn.delete(symlink)
+  end)
+
   it("reports a missing repository instead of guessing a root", function()
     -- A directory outside any repository has no root. `get_root` must say so
     -- rather than hand back the directory it was given, which would make every

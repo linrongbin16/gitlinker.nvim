@@ -1,4 +1,5 @@
 local types = require("gitlinker.types")
+local compact = require("gitlinker.compact")
 
 local M = {}
 
@@ -225,7 +226,7 @@ local Defaults = {
         -- The linker hands `file` out uri-encoded, since every other type
         -- pastes it into a url: a space arrives as '%20', which names no file
         -- on disk and would travel into the agent prompt unchanged.
-        local file = vim.uri_decode(lk.file)
+        local file = compact.uri_decode(lk.file)
         local lend = types.greater_equal(lk.lend, lk.lstart) and lk.lend or lk.lstart
         if lend > lk.lstart then
           return string.format("%s:%d-%d", file, lk.lstart, lend)
