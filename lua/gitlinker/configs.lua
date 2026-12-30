@@ -1,5 +1,9 @@
 local types = require("gitlinker.types")
 
+-- Neovim 0.12 only provides the top-level URI functions.
+---@diagnostic disable-next-line: deprecated
+local uri_decode = vim.uri and vim.uri.decode or vim.uri_decode
+
 local M = {}
 
 -- NOTE: Bitbucket Cloud serves ssh traffic on a dedicated host,
@@ -225,7 +229,7 @@ local Defaults = {
         -- The linker hands `file` out uri-encoded, since every other type
         -- pastes it into a url: a space arrives as '%20', which names no file
         -- on disk and would travel into the agent prompt unchanged.
-        local file = vim.uri_decode(lk.file)
+        local file = uri_decode(lk.file)
         local lend = types.greater_equal(lk.lend, lk.lstart) and lk.lend or lk.lstart
         if lend > lk.lstart then
           return string.format("%s:%d-%d", file, lk.lstart, lend)

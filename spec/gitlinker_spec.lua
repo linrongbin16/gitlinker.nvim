@@ -1420,7 +1420,7 @@ describe("gitlinker", function()
     end)
 
     it("prints the url without escaping its percent signs again", function()
-      -- `vim.uri_encode` turns a space into `%20`, and `vim.notify` renders the
+      -- URI encoding turns a space into `%20`, and `vim.notify` renders the
       -- string verbatim. Doubling the `%` for a printf-shaped consumer that is
       -- no longer in the picture made the printed link disagree with the one
       -- in the clipboard.

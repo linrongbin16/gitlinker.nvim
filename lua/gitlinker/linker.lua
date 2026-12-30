@@ -6,6 +6,10 @@ local git = require("gitlinker.git")
 local path = require("gitlinker.path")
 local giturlparser = require("gitlinker.giturlparser")
 
+-- Neovim 0.12 only provides the top-level URI functions.
+---@diagnostic disable-next-line: deprecated
+local uri_encode = vim.uri and vim.uri.encode or vim.uri_encode
+
 --- @param buf_path string
 --- @return string?, string?
 local function _get_buf_dir(buf_path)
@@ -61,7 +65,7 @@ local function make_linker(bufnr, remote, file, rev, nogit)
       end
     else
       -- A `file=` value is handed through as typed, like every other router.
-      relpath = file
+      relpath = file --[[@as string]]
     end
 
     local o = {
@@ -74,7 +78,7 @@ local function make_linker(bufnr, remote, file, rev, nogit)
       org = nil,
       repo = "",
       rev = "",
-      file = vim.uri_encode(relpath),
+      file = uri_encode(relpath),
       ---@diagnostic disable-next-line: need-check-nil
       lstart = nil,
       ---@diagnostic disable-next-line: need-check-nil
@@ -200,7 +204,7 @@ local function make_linker(bufnr, remote, file, rev, nogit)
     if not file_in_rev then
       return nil, file_in_rev_err
     end
-    file = vim.uri_encode(relpath)
+    file = uri_encode(relpath)
 
     -- `git` resumed this coroutine in a fast event context, and the checks
     -- below touch the editor again, so hop back to the main loop first.
@@ -212,7 +216,7 @@ local function make_linker(bufnr, remote, file, rev, nogit)
     end
     file_changed = changed
   else
-    file = vim.uri_encode(file)
+    file = uri_encode(file --[[@as string]])
   end
 
   -- A missing default/current branch must not stop the link from being built,
